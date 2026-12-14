@@ -1,0 +1,10 @@
+Voz Letícia-F123 para RHVoice
+
+Copyright (C) 2018–2020 Olga Yakovleva e Fernando H. F. Botelho.
+Modelo de voz sob Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional.
+
+Fonte do modelo: https://github.com/RHVoice/leticia-f123-pt-br
+Aviso dos autores: https://github.com/RHVoice/RHVoice/blob/master/doc/en/License.md#letícia-f123
+Licença: https://creativecommons.org/licenses/by-sa/4.0/
+
+Crédito histórico da opção de síntese local em assets/runna/gerar-voz.py. As gravações atuais da Runna usam a voz de IA Marin.

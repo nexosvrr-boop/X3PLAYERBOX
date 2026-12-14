@@ -1,0 +1,7 @@
+# Quadros da Runna
+
+`quadros.png` e `gestos.png` são as duas folhas fornecidas pelo autor do projeto. `novas.png` foi gerada com a ferramenta de imagens integrada, a partir das duas folhas como referências.
+
+## Prompt da folha adicional
+
+> Use case: stylized-concept. Create a NEW transparent animation sprite sheet asset for Runna, the same adult anime virtual support character shown in the two provided reference sprite sheets. Match her blue bob haircut, turquoise eyes, smile, proportions and exact white, blue and graphite futuristic suit and gloves. Four alternate key poses on a 2 by 2 grid of equal cells with generous clear gutters, no dividers. In each frame the character is centered at the same scale and framed from whole hair/head to upper thighs, with head landmarks aligning consistently across cells. Upper left: midway through a friendly wrist wave with palm beside shoulder, warm open smile. Upper right: calmly explaining with one hand turned palm-up near her chest, mouth open slightly. Lower left: a brief gentle laugh with eyes closed and one gloved hand held near the collar. Lower right: attentive neutral look, small head tilt and relaxed arms. Keep the same visual finish and blue-white palette of reference art. Every pose is entirely within its own cell with space around hair and hands; no overlap. Real alpha transparency, no backgrounds, scenery, shadows, captions, text, frame numbers or watermarks. This sheet will be split into four frames in a Windows app.
