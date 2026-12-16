@@ -30,7 +30,8 @@ namespace PlayParaXbox
         public static readonly HelpTopic[] Topics =
         {
             new HelpTopic("inicio", "Primeira execução",
-                "1. Extraia o ZIP inteiro em uma pasta sua no Windows 10 ou 11 de 64 bits e abra X3PLAYERBOX.exe.\r\n\r\n"
+                "Em Opções, abra Primeiros passos para rever o guia ou Central de configurações para acessar as preferências. Pular fecha o guia sem instalar nada.\r\n\r\n"
+                + "1. Extraia o ZIP inteiro em uma pasta sua no Windows 10 ou 11 de 64 bits e abra X3PLAYERBOX.exe.\r\n\r\n"
                 + "2. Na aba Drivers, confira os componentes para Xbox 360. Use Instalar necessários se faltar o ViGEmBus. Conecte o PS3 via USB, ou o PS2 com adaptador USB.\r\n\r\n"
                 + "3. Na aba Controles, selecione Xbox 360 e clique em Ativar emulação. Cada controle convertido deve mostrar sua saída na lista. Selecione um controle e clique em Testar controle para seguir o diagnóstico guiado.\r\n\r\n"
                 + "4. Ative a saída antes de abrir o jogo e deixe o programa aberto durante a partida. Marque Ativar ao abrir se quiser iniciar a emulação automaticamente na próxima execução.",
@@ -97,10 +98,11 @@ namespace PlayParaXbox
                 + "A prévia abaixo da lista mostra botões, gatilhos e analógicos. Quando a janela indica Saída Xbox no Windows, a leitura veio da saída XInput.",
                 "jogador|sensibilidade|vibração|inverter eixo|botão|botões|mapear|mapeamento|calibrar|calibro|calibração|analógico|analógicos|eixo|zona morta|gatilho"),
             new HelpTopic("diagnostico", "Duplicados e diagnóstico",
-                "Se o controle aparece duas vezes no jogo, instale o HidHide e marque Evitar controles duplicados. Espere a janela indicar que a entrada física foi ocultada antes de abrir o jogo. Testar no Windows mostra o que um aplicativo separado consegue detectar.\r\n\r\n"
+                "Em Opções → Diagnóstico dos controles, inicie a medição e mexa cada controle por vez. Solte os analógicos e pressione Cruz. Confira a entrada e a resposta do Windows. Sem movimento, o resultado fica inconclusivo. Exportar TXT grava só o relatório exibido, sem enviá-lo.\r\n\r\n"
+                + "Se o controle aparece duas vezes no jogo, instale o HidHide e marque Evitar controles duplicados. Espere a janela indicar que a entrada física foi ocultada antes de abrir o jogo. Testar no Windows mostra o que um aplicativo separado consegue detectar.\r\n\r\n"
                 + "Na Steam, feche pelo menu Steam, use Ocultar físico na Steam para a origem selecionada quando a saída virtual estiver ativa e reabra a Steam. Em Entrada direta, use Mostrar na Steam para reverter esse filtro.\r\n\r\n"
                 + "Se o Windows lê o Xbox virtual e o jogo não, feche o jogo e reabra com a emulação já ativa. Ao reconectar o mesmo controle, a vaga Xbox fica reservada por até três segundos e meio.",
-                "duplicado|duplicados|dois controles|dois jogadores|hidhide|baixar hidhide|instalar hidhide|não funciona|problema|teste|diagnóstico|reconectar|reconexão",
+                "diagnóstico dos controles|exportar diagnóstico|duplicado|duplicados|dois controles|dois jogadores|hidhide|baixar hidhide|instalar hidhide|não funciona|problema|teste|diagnóstico|reconectar|reconexão",
                 "Guia do HidHide", "https://docs.nefarius.at/projects/HidHide/Simple-Setup-Guide/"),
             new HelpTopic("parsec", "Jogar pelo Parsec",
                 "No PC que roda o jogo, abra as configurações de anfitrião do Parsec, escolha Xbox 360 em Virtual Gamepad Type e reinicie o Parsec.\r\n\r\n"

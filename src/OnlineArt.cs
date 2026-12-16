@@ -43,16 +43,30 @@ namespace PlayParaXbox
             return uri!=null && uri.IsAbsoluteUri && uri.Scheme==Uri.UriSchemeHttps && uri.IsDefaultPort &&
                 uri.UserInfo.Length==0 && uri.Fragment.Length==0 && !uri.IsLoopback;
         }
-        internal static byte[] Download(Uri uri,int limit,CancellationToken cancel,string token=null)
+        internal static byte[] Download(Uri uri,int limit,CancellationToken cancel,string token=null,bool release=false)
         {
+            if(release && token!=null) throw new InvalidDataException("Atualizações não utilizam credenciais.");
+            return Fetch(uri,limit,cancel,token,release,0);
+        }
+
+        private static byte[] Fetch(Uri uri,int limit,CancellationToken cancel,string token,bool release,int hops)
+        {
+            cancel.ThrowIfCancellationRequested();
             if(!Secure(uri) || token!=null && !GridArt.Api(uri)) throw new InvalidDataException("Endereço não autorizado.");
             var req=(HttpWebRequest)WebRequest.Create(uri);
             req.AllowAutoRedirect=false;req.Timeout=13000;req.ReadWriteTimeout=18000;
-            req.UserAgent="X3PLAYERBOX/0.6.4";
+            req.UserAgent="X3PLAYERBOX/"+SignedRelease.Current.ToString(3);
             if(token!=null) req.Headers[HttpRequestHeader.Authorization]="Bearer "+token;
             using(cancel.Register(req.Abort))
             using(var response=(HttpWebResponse)req.GetResponse())
             {
+                int status=(int)response.StatusCode;
+                if(release && (status==301 || status==302 || status==303 || status==307 || status==308))
+                {
+                    var next=SignedRelease.Redirect(uri,response.Headers["Location"],hops);
+                    response.Close();
+                    return Fetch(next,limit,cancel,null,true,hops+1);
+                }
                 if(response.StatusCode!=HttpStatusCode.OK || response.ContentLength>limit) throw new InvalidDataException("Resposta recusada pelo limite de tamanho ou redirecionamento.");
                 using(var input=response.GetResponseStream())
                 using(var mem=new MemoryStream())

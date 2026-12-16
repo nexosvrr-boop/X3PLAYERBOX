@@ -1,0 +1,19 @@
+name: Verificar no Windows
+on:
+  # Execução manual durante a revisão da versão.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compilar e verificar sem instalar drivers
+        shell: pwsh
+        run: .\build.ps1 -Teste

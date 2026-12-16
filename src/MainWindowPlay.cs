@@ -42,6 +42,10 @@ namespace PlayParaXbox
                 item.Padding=new Padding(9,6,9,6);
                 item.Click+=delegate {click();};
             };
+            add("Central de configurações",()=>OpenCenter(CenterAction.None));
+            add("Primeiros passos",()=>OpenCenter(CenterAction.Start));
+            add("Diagnóstico dos controles",()=>OpenCenter(CenterAction.Diagnose));
+            menu.Items.Add(new ToolStripSeparator());
             add("Modo Console                       F11",OpenConsole);
             add("Preferências de jogo",PlayPreferences);
             add("Estatísticas e perfis",delegate{using(var window=new HistoryWindow(experience,running.Count>0)) window.ShowDialog(this);});

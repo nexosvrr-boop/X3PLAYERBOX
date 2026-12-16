@@ -26,7 +26,7 @@ namespace PlayParaXbox
             request.AllowAutoRedirect = false;
             request.Timeout = 12000;
             request.ReadWriteTimeout = 20000;
-            request.UserAgent = "X3PLAYERBOX/0.6.4";
+            request.UserAgent = "X3PLAYERBOX/" + SignedRelease.Current.ToString(3);
             return request;
         }
 

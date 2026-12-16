@@ -44,6 +44,7 @@ namespace PlayParaXbox
         public bool Installing { get; private set; }
         internal event Action InstallingChanged;
         internal event Action<string> AskRunna;
+        internal DriverInventory CurrentInventory { get { return inventory; } }
         public bool FirstVisit { get { return !prefs.Seen; } }
         public bool NeedsHide { get { return inventory != null && inventory[DriverPackage.Hide].Missing && hide; } }
         public bool NeedsBus { get { return inventory != null && inventory[DriverPackage.Bus].Missing && inventory[DriverPackage.Bus].Required; } }

@@ -47,9 +47,31 @@ namespace PlayParaXbox
                 ||!LocalChoice.Secure(package)||!Regex.IsMatch(fields[3],"^[A-F0-9]{64}$")) throw new InvalidDataException("Revise a versão e a origem do pacote.");
             return new SignedRelease{Version=v,Hash=fields[3],Package=package,Notes=Encoding.UTF8.GetString(Convert.FromBase64String(fields[4]))};
         }
+        // O GitHub pode resolver latest para uma tag e depois entregar o ativo por uma URL temporária.
+        private static readonly Regex AssetPath = new Regex(
+            @"^/nexosvrr-boop/X3PLAYERBOX/releases/(?<ref>latest/download|download/[A-Za-z0-9._-]+)/(?<file>[A-Za-z0-9_-][A-Za-z0-9._-]*\.(?:txt|zip))$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        internal static Uri Redirect(Uri from,string location,int hops)
+        {
+            Uri to;
+            if(hops<0 || hops>=2 || !LocalChoice.Secure(from) || from.Host!="github.com" ||
+               !AssetPath.IsMatch(from.AbsolutePath) || String.IsNullOrWhiteSpace(location) ||
+               !Uri.TryCreate(from,location,out to) || !LocalChoice.Secure(to))
+                throw new InvalidDataException("Redirecionamento recusado. Confira o canal de atualização.");
+            if(to.Host=="release-assets.githubusercontent.com" || to.Host=="objects.githubusercontent.com" ||
+               to.Host=="github-releases.githubusercontent.com") return to;
+            var origin=AssetPath.Match(from.AbsolutePath);
+            var target=AssetPath.Match(to.AbsolutePath);
+            if(hops==0 && to.Host=="github.com" && target.Success &&
+                origin.Groups["ref"].Value=="latest/download" && target.Groups["ref"].Value.StartsWith("download/",StringComparison.Ordinal) &&
+                origin.Groups["file"].Value==target.Groups["file"].Value) return to;
+            throw new InvalidDataException("O destino da atualização não pertence à distribuição esperada.");
+        }
+
         internal static SignedRelease Check(string url,string key,CancellationToken token)
         {
-            return Parse(LocalChoice.Download(new Uri(url),65536,token),key);
+            return Parse(LocalChoice.Download(new Uri(url),65536,token,release:true),key);
         }
         internal static bool Permitted(string name)
         {
@@ -146,7 +168,7 @@ namespace PlayParaXbox
             save=ActionAt("Salvar canal",350,206,140,SaveChannel);
             check=ActionAt("Verificar agora",500,206,162,Check);
             notes=Field("",24,259,638);notes.Multiline=true;notes.Height=170;notes.ReadOnly=true;notes.ScrollBars=ScrollBars.Vertical;
-            notes.Text="Sem um canal configurado, nenhuma consulta é feita. Para desvincular um canal, limpe os dois campos e salve.\r\n\r\nA atualização cria um backup e prepara outra pasta. A versão anterior continua disponível.";
+            notes.Text="Sem um canal configurado, nenhuma consulta é feita. O canal aceita links públicos de lançamentos do X3PLAYERBOX no GitHub. Para desvincular um canal, limpe os dois campos e salve.\r\n\r\nA atualização cria um backup e prepara outra pasta. A versão anterior continua disponível.";
             Action invalidate=delegate {available=null;get.Enabled=false;};
             address.TextChanged+=delegate{invalidate();};key.TextChanged+=delegate{invalidate();};
             var previous=ActionAt("Versão anterior",24,469,165,Previous);
@@ -160,7 +182,7 @@ namespace PlayParaXbox
         private void SaveChannel()
         {
             if(address.Text.Trim()==""&&key.Text.Trim()==""){LocalChoice.Save(Source);automatic.Checked=false;notes.Text="Canal removido.";return;}
-            if(!LocalChoice.Secure(new Uri(address.Text.Trim())))throw new InvalidDataException("Use o endereço HTTPS direto do manifesto.");
+            if(!LocalChoice.Secure(new Uri(address.Text.Trim())))throw new InvalidDataException("Use o endereço HTTPS do manifesto assinado.");
             SignedRelease.PublicKey(key.Text.Trim());
             LocalChoice.Save(Source,address.Text.Trim(),key.Text.Trim(),automatic.Checked?"1":"0");
             notes.Text="Canal salvo nesta conta do Windows.";
@@ -197,7 +219,7 @@ namespace PlayParaXbox
             {
                 notes.Text="Baixando o pacote assinado…";
                 var token=stop.Token;
-                byte[] bytes=await Task.Run(()=>LocalChoice.Download(available.Package,100000000,token));
+                byte[] bytes=await Task.Run(()=>LocalChoice.Download(available.Package,100000000,token,release:true));
                 reason=block();if(reason!=null){notes.Text=reason;return;}
                 notes.Text="Conferindo SHA-256, versão e backup…";
                 string path=await Task.Run(()=>available.Stage(folder,bytes));

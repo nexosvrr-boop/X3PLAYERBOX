@@ -132,6 +132,7 @@ namespace PlayParaXbox
         public BackupProfile BackupToRestore { get; private set; }
         private readonly Panel workspace = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0) };
         private readonly TableLayoutPanel controlsPage = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
+        private readonly Button backupButton;
         private readonly Button controlsTab = Theme.Button("Controles", 105, true);
         private readonly Button gamesTab = Theme.Button("Jogos", 90);
         private readonly Button driversTab = Theme.Button("Drivers", 82);
@@ -248,7 +249,7 @@ namespace PlayParaXbox
             navigation.Controls.AddRange(new[] { controlsTab, gamesTab, phoneTab, driversTab });
             header.Controls.Add(navigation, 1, 0);
             var helpActions = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = new Padding(0) };
-            var backup = Theme.Button("Backup", 86);
+            var backup = backupButton = Theme.Button("Backup", 86);
             var manual = Theme.Button("Manual", 82);
             var assistant = Theme.Button("Runna", 91);
             assistant.AccessibleName = "Abrir assistente Runna";
@@ -479,7 +480,8 @@ namespace PlayParaXbox
                 poll.Start();
                 bool first = driversPage.FirstVisit;
                 driversPage.Begin();
-                if (first && !output.Active) ShowDrivers();
+                if (first && !output.Active && !experience.BootConsole)
+                    BeginInvoke(new Action(delegate { OpenCenter(CenterAction.Start); }));
                 BeginRunnaCues();
                 StartExperience();
             };
@@ -671,7 +673,10 @@ namespace PlayParaXbox
             long now = clock.ElapsedMilliseconds;
             bool minimized = WindowState == FormWindowState.Minimized;
             bool restored = wasMinimized && !minimized;
-            bool refreshRows = restored && SelectedTab == controlsTab;
+            // A biblioteca e os diálogos cuidam da própria prévia. A leitura e a saída mantêm o ritmo.
+            bool renderControls = !minimized && Enabled && SelectedTab == controlsTab
+                && (console == null || !console.Visible);
+            bool refreshRows = restored && renderControls;
             wasMinimized = minimized;
             input.Pump();
             if (now >= scanAt)
@@ -684,7 +689,7 @@ namespace PlayParaXbox
                 windowsSlots.Update(output.ConnectedMask, output.ManagedMask, output.WaitingForXboxSlot);
                 UpdatePhysicalVisibility();
                 UpdateDriverContext();
-                refreshRows = !minimized && SelectedTab == controlsTab;
+                refreshRows = renderControls;
             }
             PollCalibration(now);
             output.Send(now);
@@ -698,7 +703,7 @@ namespace PlayParaXbox
                 }
                 UpdateRows();
             }
-            if (!minimized && SelectedTab == controlsTab && (restored || now >= previewAt))
+            if (renderControls && (restored || now >= previewAt))
             {
                 previewAt = now + 55;
                 UpdatePreview();

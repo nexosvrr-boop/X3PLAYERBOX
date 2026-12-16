@@ -18,7 +18,7 @@ if (-not (Test-Path -LiteralPath $compiler) -or -not (Test-Path -LiteralPath (Jo
 $intermediate = Join-Path $PSScriptRoot 'build'
 $dependencies = Join-Path $intermediate 'deps'
 $distribution = Join-Path $PSScriptRoot 'dist'
-$release = 'X3PLAYERBOX-0.6.4'
+$release = 'X3PLAYERBOX-0.6.5'
 $package = Join-Path $distribution $release
 foreach ($directory in @($dependencies, $package, (Join-Path $package 'licencas'))) {
     $null = New-Item -ItemType Directory -Path $directory -Force
@@ -121,9 +121,11 @@ if ($Teste -or $TesteXInput -or $TesteDualShock4 -or $TesteXboxModerno) {
 }
 
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'LICENSE') -Destination (Join-Path $package 'LICENSE.txt')
+# Preserve o aviso original extraído da versão do SDL usada nesta compilação.
 Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'licenses') -File |
+    Where-Object { $_.Name -ne 'SDL3.txt' } |
     Copy-Item -Destination (Join-Path $package 'licencas')
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'README.md') -Destination (Join-Path $package 'LEIA-ME.txt')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'GUIA.md') -Destination (Join-Path $package 'LEIA-ME.txt')
 $contents = @('X3PLAYERBOX.exe', 'Nefarius.ViGEm.Client.dll', 'QRCoder.dll', 'SDL3.dll', 'LEIA-ME.txt', 'LICENSE.txt', 'licencas') |
     ForEach-Object { Join-Path $package $_ }
 $archive = Join-Path $distribution "$release-win-x64.zip"
@@ -159,8 +161,17 @@ if ($Pendrive) {
     Write-Host "Pendrive: $portable"
 }
 
-$sourceContents = @('src', 'tests', 'licenses', 'assets', 'README.md', 'LICENSE', 'build.ps1', 'Publicar.ps1') |
+$sourceContents = @('src', 'tests', 'licenses', 'assets', 'docs', '.github', 'README.md', 'GUIA.md', 'CHANGELOG.md', 'CONTRIBUTING.md', 'SECURITY.md', 'LICENSE', 'build.ps1', 'Publicar.ps1', '.gitignore') |
     ForEach-Object { Join-Path $PSScriptRoot $_ }
 $sourceArchive = Join-Path $distribution "$release-codigo-fonte.zip"
 Compress-Archive -LiteralPath $sourceContents -DestinationPath $sourceArchive -Force
 Write-Host "Código-fonte: $sourceArchive"
+
+# A lista de integridade acompanha os ZIPs. A assinatura do manifesto é feita separadamente.
+$files = @($archive, $sourceArchive)
+if ($Pendrive) { $files += $portable }
+$checksums = foreach ($file in $files) {
+    $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+    "$hash  $([IO.Path]::GetFileName($file))"
+}
+[IO.File]::WriteAllLines((Join-Path $distribution "$release-SHA256.txt"), [string[]]$checksums, [Text.Encoding]::ASCII)

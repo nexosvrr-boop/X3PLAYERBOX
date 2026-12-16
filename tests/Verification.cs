@@ -35,7 +35,7 @@ namespace PlayParaXbox
                 VerifyWindowsSlots();
                 VerifyLocalGipStream();
                 PhoneTests.Run(Check);
-                PhoneTests.Run(Check);
+                VerifyLaunchTools();
                 VerifyExperience(temporary+".play");
                 VerifySteamFilter(temporary + ".vdf");
                 VerifyGameLibrary(temporary + ".games");
@@ -77,6 +77,59 @@ namespace PlayParaXbox
                 File.Delete(temporary + ".mode");
                 File.Delete(temporary + ".vdf");
             }
+        }
+
+        private static void VerifyLaunchTools()
+        {
+            Check(SetupCheck.Framework(528040)=="4.8" && SetupCheck.Framework(533320).StartsWith("4.8.1") &&
+                SetupCheck.Framework(0).Contains("identificada") && SetupCheck.Framework(528039).Contains("atualize"),"Limiares do .NET Framework.");
+            var samples=new SignalCheck();
+            var windows=new SignalCheck();
+            var rest=new XboxReport();
+            for(int i=0;i<24;i++)
+            {
+                samples.Observe(new XboxReport{LX=(short)(i*80),RY=short.MinValue,RT=(byte)(i%5)});
+                windows.Observe(rest);
+            }
+            Check(!samples.Changed && samples.Axes=="direito Y","Ruído pequeno não comprova atividade. Localizar eixo no máximo.");
+            Check(DeviceCheck.Result(false,true,samples,windows).Contains("Sem mudança na entrada"),"Sem interação, pedir nova medição.");
+            samples.Observe(new XboxReport{Buttons=4096});
+            Check(samples.Changed && samples.Axes=="" && DeviceCheck.Result(false,true,samples,windows).Contains("sem mudança no Windows"),
+                "Detectar comando sem movimento no Windows.");
+            Check(DeviceCheck.Result(false,false,samples,windows).Contains("Sem comparação"),"Não inferir falha em modo sem XInput.");
+            Check(DeviceCheck.Result(false,true,samples,new SignalCheck()).Contains("sem vaga"),"Sem leitura da saída.");
+            windows.Observe(new XboxReport{LT=165});
+            Check(DeviceCheck.Result(false,true,samples,windows).Contains("entrada e no Windows"),"Atividade nos dois estágios.");
+            Check(DeviceCheck.Result(true,false,new SignalCheck(),windows).Contains("recebida pelo Windows"),"Xbox direto.");
+            var latest=new Uri("https://github.com/nexosvrr-boop/X3PLAYERBOX/releases/latest/download/manifesto.txt");
+            string path="/nexosvrr-boop/X3PLAYERBOX/releases/download/v0.6.5/";
+            var pinned=SignedRelease.Redirect(latest,path+"manifesto.txt",0);
+            const string asset="https://release-assets.githubusercontent.com/github-production-release-asset/1/product?test=1";
+            Check(SignedRelease.Redirect(pinned,asset,1).AbsoluteUri==asset,"Canal GitHub → tag → arquivo.");
+            Check(SignedRelease.Redirect(new Uri(pinned,"X3PLAYERBOX-0.6.5-win-x64.zip"),asset,0).Host=="release-assets.githubusercontent.com",
+                "ZIP versionado no GitHub.");
+            Action<Uri,string,int> rejected=(start,destination,hops)=>{
+                bool blocked=false;
+                try{SignedRelease.Redirect(start,destination,hops);}catch(InvalidDataException){blocked=true;}
+                Check(blocked,"Recusar desvio do canal de atualização.");
+            };
+            rejected(latest,path+"outro.txt",0);
+            rejected(latest,path.Replace("nexosvrr-boop","other")+"manifesto.txt",0);
+            rejected(latest,asset,2);
+            rejected(latest,null,0);
+            rejected(latest,asset.Replace("https:","http:"),0);
+            rejected(latest,asset.Replace(".com/",".com.example.org/"),0);
+            rejected(latest,asset.Replace(".com/",".com:9443/"),0);
+            rejected(latest,asset.Replace("https://","https://usuario@"),0);
+            rejected(new Uri(asset),asset,1);
+            rejected(new Uri("https://example.org/manifesto.txt"),asset,0);
+            rejected(new Uri("https://github.com/other/projeto/releases/latest/download/manifesto.txt"),asset,0);
+            rejected(latest,"https://127.0.0.1/arquivo",0);
+            rejected(latest,"https://github.com/login",0);
+            bool noToken=false;
+            try{LocalChoice.Download(latest,100,System.Threading.CancellationToken.None,"exemplo",true);}
+            catch(InvalidDataException){noToken=true;}
+            Check(noToken,"Não entregar credenciais ao atualizador.");
         }
 
         private static void VerifyExperience(string directory)
