@@ -12,13 +12,17 @@ O **X3PLAYERBOX** permite usar controles de PS3 e PS2 em jogos de PC que aceitam
 
 [![Aba Controles do X3PLAYERBOX com os dispositivos de origem e opções de emulação.](docs/controles.png)](docs/controles.png)
 
-*Na aba Controles, cada jogador pode testar, mapear e calibrar seu dispositivo. Captura de uma sessão de teste com uma entrada simulada.*
+*Na aba Controles, cada jogador pode testar, mapear e calibrar seu dispositivo. Captura de uma sessão de teste com dois controles simulados.*
 
 ## Novidades da versão 0.6.5
 
+- A nova [marca X3](docs/icone.png) aparece no ícone, no cabeçalho e na abertura.
+- **Opções → Personalizar interface** permite combinar os cinco temas com cores e fundos próprios. Confira a [tela de abertura](docs/abertura.png) e escolha se deseja ver a abertura e as animações.
 - **Primeiros passos** mostra os componentes encontrados e leva você ao teste de controle.
 - **Opções → Diagnóstico dos controles** compara a entrada com a resposta do Windows durante dez segundos. Você escolhe se deseja salvar o relatório local.
 - **Opções → Central de configurações** reúne os ajustes do jogador, os temas, a biblioteca e as demais ferramentas.
+
+[![Painel de aparência com prévia do fundo Ondas](docs/aparencia.png)](docs/aparencia.png)
 
 [![Central de configurações da versão 0.6.5](docs/central.png)](docs/central.png)
 

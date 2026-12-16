@@ -8,7 +8,7 @@ using WinControl = System.Windows.Forms.Control;
 
 namespace PlayParaXbox
 {
-    internal sealed class InterfaceStyle
+    internal sealed partial class InterfaceStyle
     {
         public const string FileName = "interface.txt";
         public readonly string Id, Name;
@@ -41,32 +41,12 @@ namespace PlayParaXbox
         }
 
         public static Color Rgb(int value) { return Color.FromArgb(unchecked((int)0xff000000) | value); }
-        public Color Mode { get { return this == Xbox ? Rgb(0x107437) : this == Steam ? Rgb(0xC1D6FF) : Accent; } }
-        public Color ModeText { get { return this == Xbox ? Text : Background; } }
-        public Color Primary { get { return this == Xbox ? Rgb(0x315F91) : Accent; } }
-        public Color Nav { get { return this == Xbox ? Rgb(0x452B68) : this == Steam ? Rgb(0x495BA7) : Accent; } }
-        public Color Heading { get { return this == Xbox ? Rgb(0xD0A8FF) : Text; } }
-
-        public static InterfaceStyle Load(string folder)
-        {
-            try
-            {
-                string path = Path.Combine(folder, FileName);
-                if (File.Exists(path) && new FileInfo(path).Length <= 64)
-                {
-                    string id = File.ReadAllText(path).Trim();
-                    return All.FirstOrDefault(item => item.Id == id) ?? Default;
-                }
-            }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
-            return Default;
-        }
-
-        public void Save(string folder)
-        {
-            BackupStore.WriteFile(Path.Combine(folder, FileName), path => File.WriteAllText(path, Id));
-        }
+        public Color Mode { get { return !Tint.IsEmpty ? Accent : Basis == Xbox ? Rgb(0x107437) : Basis == Steam ? Rgb(0xC1D6FF) : Accent; } }
+        public Color ModeText { get { return Basis == Xbox && Tint.IsEmpty ? Text : Background; } }
+        public Color Primary { get { return Basis == Xbox && Tint.IsEmpty ? Rgb(0x315F91) : Accent; } }
+        public Color Nav { get { return !Tint.IsEmpty ? Accent : Basis == Xbox ? Rgb(0x452B68) : Basis == Steam ? Rgb(0x495BA7) : Accent; } }
+        public Color NavText { get { return Tint.IsEmpty && (Basis == Xbox || Basis == Steam) ? Text : Background; } }
+        public Color Heading { get { return Basis == Xbox ? Accent : Text; } }
 
         // Reuse existing windows and their selections when previewing a different palette.
         public void Recolor(WinControl control, InterfaceStyle previous)
@@ -126,14 +106,14 @@ namespace PlayParaXbox
         // Render once per change. Repeated updates to the live readings reuse this image.
         public static Bitmap Backdrop(InterfaceStyle look)
         {
-            if (look == InterfaceStyle.Default) return null;
+            if (look.Basis == InterfaceStyle.Default) return null;
             var image = new Bitmap(840, 560);
             using (var g = Graphics.FromImage(image))
             {
                 g.Clear(look.Background);
-                bool neon = look == InterfaceStyle.Future;
+                bool neon = look.Basis == InterfaceStyle.Future;
                 var bounds = new Rectangle(neon ? -125 : -380, neon ? -98 : -435, 1200, 825);
-                if (look == InterfaceStyle.Xbox) bounds = new Rectangle(-210, -195, 1300, 880);
+                if (look.Basis == InterfaceStyle.Xbox) bounds = new Rectangle(-210, -195, 1300, 880);
                 using (var path = new GraphicsPath())
                 {
                     path.AddEllipse(bounds);
@@ -156,54 +136,10 @@ namespace PlayParaXbox
             return image;
         }
 
-        public static void Sphere(Graphics g, Rectangle box)
-        {
-            var state = g.Save();
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TranslateTransform(box.X, box.Y);
-            g.ScaleTransform(box.Width / 100f, box.Height / 100f);
-            using (var fill = new LinearGradientBrush(new Rectangle(0, 0, 100, 100),
-                Color.White, InterfaceStyle.Rgb(0xC5BDDA), 58f))
-                g.FillEllipse(fill, 0, 0, 100, 100);
-            using (var ribbon = new GraphicsPath())
-            {
-                ribbon.AddBezier(16, 14, 24, 8, 34, 11, 50, 21);
-                ribbon.AddBezier(50, 21, 66, 11, 76, 8, 84, 14);
-                ribbon.AddBezier(84, 14, 79, 13, 67, 21, 60, 30);
-                ribbon.AddBezier(60, 30, 78, 46, 91, 70, 85, 84);
-                ribbon.AddBezier(85, 84, 82, 71, 68, 54, 50, 41);
-                ribbon.AddBezier(50, 41, 32, 54, 18, 71, 15, 84);
-                ribbon.AddBezier(15, 84, 9, 70, 22, 46, 40, 30);
-                ribbon.AddBezier(40, 30, 33, 21, 21, 13, 16, 14);
-                ribbon.CloseFigure();
-                using (var purple = new LinearGradientBrush(new Rectangle(0, 0, 100, 100),
-                    InterfaceStyle.Rgb(0xB158FF), InterfaceStyle.Rgb(0x4C128C), 75f))
-                    g.FillPath(purple, ribbon);
-            }
-            g.Restore(state);
-        }
-
         public static void Brand(Graphics g, Rectangle bounds, InterfaceStyle look)
         {
-            bool wide = bounds.Width >= 233;
-            int side = Math.Min(bounds.Height - 8, wide ? (look == InterfaceStyle.Xbox ? 44 : 38) : 32);
-            if (side < 10) return;
-            var square = new Rectangle(0, (bounds.Height - side) / 2, side, side);
-            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
-            if (look == InterfaceStyle.Xbox)
-                Sphere(g, square);
-            else
-            {
-                Color mark = look == InterfaceStyle.Steam ? Color.White : look.Accent;
-                Gradient(g, square, mark, look == InterfaceStyle.Default ? mark : Blend(mark, look.Border, 25), 65);
-                using (var font = new Font("Segoe UI Semibold", side * .49f, GraphicsUnit.Pixel))
-                    TextRenderer.DrawText(g, "X3", font, square, look.Background, flags | TextFormatFlags.HorizontalCenter);
-            }
-            int left = side + 12;
-            var area = new Rectangle(left, 0, bounds.Width - left, bounds.Height);
-            float size = Math.Min(wide ? 25f : 20f, (area.Width - 4) / 6.85f);
-            using (var font = new Font("Segoe UI Semibold", Math.Max(10, size), GraphicsUnit.Pixel))
-                TextRenderer.DrawText(g, Program.AppName, font, area, look.Heading, flags);
+            float width = Math.Min(bounds.Width - 12f, bounds.Height * 3.5f);
+            if (width > 10) BrandArt.Wordmark(g, new RectangleF(bounds.X, bounds.Y, width, bounds.Height), look.Accent, look.Heading);
         }
     }
 }

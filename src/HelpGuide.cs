@@ -145,10 +145,12 @@ namespace PlayParaXbox
                 + "3. Clique em Restaurar e confirme a substituição dos dados atuais. O programa reabre com a biblioteca, as capas, os ajustes e as preferências da cópia. Se algum jogo mudou de pasta, use Jogos → Localizar executável.",
                 "restaurar|restauro|restauração|restaurar backup|restaurar um backup|restauro um backup|restaurar perfil|importar|importar zip|importar backup|recuperar|recuperar backup"),
             new HelpTopic("interface", "Personalizar a interface",
-                "Em Opções, no topo da janela, clique em Personalizar interface. Escolha Padrão, Steam, Clássico, Futurista ou Xbox para ver o resultado. Aplicar salva o visual nesta pasta. Cancelar ou Esc mantém o visual anterior.\r\n\r\n"
+                "Em Opções → Personalizar interface, escolha Padrão, Steam, Clássico, Futurista ou Xbox. Cada tema traz uma paleta. Clique em + para criar outra cor de destaque ou no código da cor de fundo para ajustar a base.\r\n\r\n"
+                + "Em Fundo, escolha Tema, Aurora, Ondas, Liso ou Foto. Para usar uma imagem sua, escolha um PNG ou JPEG de até 24 MB. Ajuste a intensidade e confira a prévia. Uma cópia da foto acompanha os backups. Antes de compartilhar, confira se deseja incluir essa imagem.\r\n\r\n"
+                + "Ver abertura mostra uma demonstração. Mostrar tela de abertura e Animar transições podem ser desligados separadamente. Aplicar salva. Cancelar ou Esc descarta a prévia.\r\n\r\n"
                 + "Opções → Atualizar e voltar de versão usa o endereço HTTPS e a chave pública fornecidos pelo autor. Confira a origem antes de configurar. O download exige confirmação. Um backup é criado antes da mudança. Feche o programa e abra o executável da nova pasta. Versão anterior abre a pasta antiga.\r\n\r\n"
-                + "Para voltar à aparência original, escolha Padrão e clique em Aplicar. A escolha altera a aparência da tela. A saída, os jogadores, o mapeamento e a calibração permanecem os mesmos.",
-                "personalizar|interface|tema|temas|visual|aparência|mudar tema|tema xbox|tema steam|mudar o visual|cores"),
+                + "Para voltar à aparência original, clique em Restaurar padrão e depois em Aplicar. A saída, os jogadores, o mapeamento e a calibração permanecem os mesmos.",
+                "personalizar|interface|tema|temas|visual|aparência|mudar tema|tema xbox|tema steam|mudar o visual|cores|fundo|foto de fundo|abertura|animações"),
             new HelpTopic("voz", "Runna e voz",
                 "Clique em Runna no canto superior direito. Arraste o avatar ou a barra com o nome para movê-la dentro da janela principal. Use a seta para ver as perguntas, a busca e as opções. A resposta aparece em legenda sob o avatar.\r\n\r\n"
                 + "Em Voz e interações, escolha se a Runna deve cumprimentar você ao abrir o programa e se deve comentar ações como conectar um controle ou salvar um perfil. Desmarque Ativar voz para manter só as legendas. Para evitar aparições espontâneas, desligue as duas opções automáticas. Você ainda pode abrir a Runna sempre que quiser.\r\n\r\n"

@@ -71,7 +71,7 @@ Copy-Entry $vigem 'lib/netstandard2.0/Nefarius.ViGEm.Client.dll' $managed
 $sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.cs' -File |
     Sort-Object Name | ForEach-Object FullName
 $controllerPhoto = Join-Path $PSScriptRoot 'assets\xbox360.png'
-$applicationIcon = Join-Path $PSScriptRoot 'assets\playparaxbox.ico'
+$applicationIcon = Join-Path $PSScriptRoot 'assets\x3playerbox.ico'
 $runnaFolder = Join-Path $PSScriptRoot 'assets\runna'
 $runnaFiles = @('roteiro.tsv', 'quadros.png', 'gestos.png', 'novas.png')
 $runnaFiles += Get-Content -LiteralPath (Join-Path $runnaFolder 'roteiro.tsv') -Encoding UTF8 | ForEach-Object {

@@ -548,6 +548,46 @@ namespace PlayParaXbox
             }
         }
 
+        private static void VerifyVisualPreferences(string directory)
+        {
+            string path = Path.Combine(directory, InterfaceStyle.FileName);
+            string source = Path.Combine(directory, "amostra.png");
+            using (var bitmap = new System.Drawing.Bitmap(160,90))
+                bitmap.Save(source, System.Drawing.Imaging.ImageFormat.Png);
+            byte[] bytes = WallImage.Import(source);
+            var look = InterfaceStyle.Create(InterfaceStyle.Steam, System.Drawing.Color.Black, System.Drawing.Color.White,
+                Wall.Foto, 78, false, false, bytes);
+            look.Save(directory);
+            File.Delete(source);
+            var result = InterfaceStyle.Load(directory);
+            Check(result.Basis == InterfaceStyle.Steam && !result.Animate && !result.Splash &&
+                result.Wallpaper == Wall.Foto && result.Strength == 78, "As preferências de aparência são independentes.");
+            Check(result.Photo.SequenceEqual(bytes) && !File.ReadAllText(path).Contains(source),
+                "O fundo funciona mesmo sem o arquivo original.");
+            var backups = new BackupStore(directory);
+            var profile = backups.Create("Aparência com foto");
+            InterfaceStyle.Default.Save(directory);
+            backups.Restore(profile);
+            var recovered = InterfaceStyle.Load(directory);
+            Check(recovered.Photo != null && recovered.Photo.SequenceEqual(bytes) && recovered.Basis == InterfaceStyle.Steam
+                && !recovered.Animate && !recovered.Splash, "Restaurar o backup recupera a foto e as opções de aparência.");
+            Check(result.Background.GetBrightness() < .3 && result.Accent.GetBrightness() > .6,
+                "O destaque continua visível com cores extremas.");
+            using (var image = WallImage.Render(result, new System.Drawing.Size(247, 89)))
+                Check(image.Width == 247 && image.Height == 89, "O fundo preenche a área de prévia.");
+            Check(!WallImage.DimensionsAllowed(bytes, 100, 50) && !WallImage.DimensionsAllowed(new byte[10], 200, 200),
+                "Imagens truncadas ou muito grandes são rejeitadas.");
+            File.WriteAllText(path, "steam\r\nvisual1|-|-|Foto|64|0|1\r\n???");
+            var bad = InterfaceStyle.Load(directory);
+            Check(bad.Basis == InterfaceStyle.Steam && bad.Photo == null && bad.Wallpaper == Wall.Tema &&
+                !bad.Animate && bad.Splash, "Uma foto danificada preserva o tema e as opções válidas.");
+            File.WriteAllText(path, "classic\r\nvisual1|-|-|Ondas|200|1|0");
+            Check(InterfaceStyle.Load(directory) == InterfaceStyle.Classic, "Valores fora do limite preservam o tema.");
+            InterfaceStyle.Default.Save(directory);
+            Check(InterfaceStyle.Load(directory) == InterfaceStyle.Default && File.ReadAllLines(path).Length == 1,
+                "Restaurar o padrão remove a imagem e os ajustes do arquivo.");
+        }
+
         private static void VerifyAppearance(string directory)
         {
             Directory.CreateDirectory(directory);
@@ -567,6 +607,8 @@ namespace PlayParaXbox
                     Check(File.ReadAllBytes(path).SequenceEqual(previous),
                         "Mudar para " + style.Name + " preserva as opções de emulação.");
                 }
+                VerifyVisualPreferences(directory);
+                Check(File.ReadAllBytes(path).SequenceEqual(previous), "Personalizar o fundo preserva as opções da emulação.");
                 File.WriteAllText(Path.Combine(directory, InterfaceStyle.FileName), "outra-versao");
                 Check(InterfaceStyle.Load(directory) == InterfaceStyle.Default,
                     "Um estilo desconhecido volta ao padrão sem bloquear a abertura.");

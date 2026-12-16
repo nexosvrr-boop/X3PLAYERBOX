@@ -50,7 +50,7 @@ A revisão registrada em `BUILD-INFO.json` corresponde à do arquivo de fontes v
 - **Runna**. O autor forneceu as folhas originais de poses. Uma folha adicional foi gerada com IA a partir dessas referências. A descrição fica em `assets/runna/ARTE.md` no código-fonte.
 - **Falas da Runna**. São 41 arquivos WAV com a voz sintética Marin em português brasileiro. O manual registra [OpenAI.fm](https://www.openai.fm/) e [TTSOpen](https://ttsopen.ai/terms/) como serviços de geração. O roteiro fica em `assets/runna/roteiro.tsv`. A reprodução é local.
 - **Letícia-F123**. O modelo alternativo do RHVoice usa CC BY-SA 4.0. O script legado de síntese é opcional. O modelo não é incluído no aplicativo. O [crédito da Letícia](RHVoice-Leticia.txt) se refere apenas a essa alternativa.
-- **Ícone e capturas**. O autor forneceu o ícone do aplicativo. As capturas do README mostram uma sessão de demonstração. As marcas citadas pertencem aos seus respectivos titulares.
+- **Ícone e capturas**. O ícone atual em `assets/x3playerbox.ico` usa o monograma desenhado em `src/BrandArt.cs`. O arquivo anterior, `assets/playparaxbox.ico`, foi fornecido pelo autor e não é usado na compilação atual. As capturas do README mostram uma sessão de demonstração. As marcas citadas pertencem aos seus respectivos titulares.
 - **Capas de jogos**. O usuário pode escolher imagens locais ou consultar o [SteamGridDB](https://www.steamgriddb.com/). A biblioteca, as capas particulares e a chave de API ficam fora do repositório.
 
 ## Antes de distribuir publicamente

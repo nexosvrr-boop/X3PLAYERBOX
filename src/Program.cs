@@ -39,14 +39,23 @@ namespace PlayParaXbox
                         if (restore != null)
                             RestoreBackup(backups, restore);
                         Theme.Current = InterfaceStyle.Load(folder);
-                        var profiles = new ProfileStore(Path.Combine(folder, "perfis-controles.xml"));
-                        using (var visibility = new HidHideSession(Application.ExecutablePath))
-                        using (var input = new SdlInput(profiles))
-                        using (var output = new VirtualControllers())
-                        using (var window = new MainWindow(input, output, profiles, preference, visibility))
+                        using (var loading = new LaunchProgress(Theme.Current, restore == null))
                         {
-                            Application.Run(window);
-                            restore = window.BackupToRestore;
+                            var profiles = new ProfileStore(Path.Combine(folder, "perfis-controles.xml"));
+                            loading.Devices();
+                            using (var visibility = new HidHideSession(Application.ExecutablePath))
+                            using (var input = new SdlInput(profiles))
+                            using (var output = new VirtualControllers())
+                            {
+                                loading.Window();
+                                using (var window = new MainWindow(input, output, profiles, preference, visibility))
+                                {
+                                    loading.Ready();
+                                    window.Shown += delegate { loading.Dispose(); };
+                                    Application.Run(window);
+                                    restore = window.BackupToRestore;
+                                }
+                            }
                         }
                     } while (restore != null);
                 }

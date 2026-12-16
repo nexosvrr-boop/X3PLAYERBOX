@@ -22,7 +22,11 @@
 <g font-family="Segoe UI,Arial,sans-serif">
 <rect x="60" y="55" width="32" height="4" rx="2" fill="url(#line)"/>
 <text x="107" y="64" font-size="19" font-weight="600" fill="#d0bfff" letter-spacing="3">WINDOWS  ·  X64</text>
-<text x="54" y="165" font-weight="800" font-size="83" fill="#d7beff" letter-spacing="-3.3">X3<tspan fill="#faf7ff">PLAYERBOX</tspan></text>
+<g transform="translate(58 103)">
+<path fill="#e8deff" d="M4 3H23L34 19 24 31ZM32 44L42 32 62 61H43Z"/>
+<path fill="url(#line)" d="M0 61L46 3H66L20 61ZM72 3H96C115 3 116 23 103 31C116 43 105 61 89 61H68L59 48H88C95 48 97 38 89 38H66L76 25H90C97 25 100 16 92 16H62Z"/>
+</g>
+<text x="183" y="163" font-weight="800" font-size="80" fill="#faf7ff" letter-spacing="-3.3">PLAYERBOX</text>
 <text x="59" y="224" font-size="30" fill="#dedcf1">Controles de PlayStation no PC</text>
 </g>
 <g transform="translate(799 86)"><circle cy="4" r="34" fill="#070819" stroke="#060a1a" stroke-width="2"/><circle r="33" fill="url(#key)" stroke="#787895" stroke-width="1.3"/><circle r="27" fill="#12152b" stroke="#6cf5cb" stroke-opacity=".29" stroke-width="1.4"/><g stroke="#6cf5cb" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M0 -15 L16 12 H-16 Z"/></g></g>

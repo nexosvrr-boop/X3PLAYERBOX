@@ -1,5 +1,7 @@
 using System;
 using System.Drawing;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
@@ -10,6 +12,7 @@ namespace PlayParaXbox
 {
     internal sealed partial class MainWindow
     {
+        private readonly ButtonTransitions transitions = new ButtonTransitions();
         private readonly WindowSurface shell = new WindowSurface();
         private readonly TableLayoutPanel header = new TableLayoutPanel { ColumnCount = 3, RowCount = 1 };
         private readonly Panel gridFrame = new Panel { Margin = Padding.Empty, Dock = DockStyle.Fill };
@@ -28,12 +31,19 @@ namespace PlayParaXbox
             navigationButtons = navigation;
             actionButtons = actions;
             workspace.BackColor = Color.Transparent;
+            controlsPage.BackColor = Color.Transparent;
+            foreach (WinControl group in controlsPage.Controls)
+                if (group is FlowLayoutPanel || group is TableLayoutPanel || group is Label) group.BackColor=Color.Transparent;
             header.Paint += DrawHeader;
+            Disposed += delegate { transitions.Dispose(); };
             gridFrame.Paint += DrawFrame;
             gridFrame.Resize += delegate { gridFrame.Invalidate(); };
-            foreach (ButtonBase button in navigation.Concat(actions).Concat(new[] { configure, calibrate, steamVisibility })
+            foreach (ButtonBase button in navigation.Concat(actions).Concat(new[] { configure, calibrate, playerOptions, steamVisibility })
                 .Cast<ButtonBase>().Concat(modeButtons.Values))
+            {
+                transitions.Watch(button);
                 button.Paint += DrawButton;
+            }
             foreach (CheckBox check in new[] { use, activateOnOpen, hideDuplicates })
                 check.Paint += DrawDisabledCheck;
             header.SizeChanged += delegate { ArrangeButtons(); };
@@ -75,7 +85,8 @@ namespace PlayParaXbox
         {
             var previous = Theme.Current;
             Theme.Current = look;
-            bool original = look == InterfaceStyle.Default;
+            transitions.Enabled = look.Motion;
+            bool original = look.Basis == InterfaceStyle.Default;
             shell.SuspendLayout();
             controlsPage.SuspendLayout();
             header.SuspendLayout();
@@ -88,13 +99,13 @@ namespace PlayParaXbox
             }
             BackColor = look.Background;
             shell.SetStyleImage(look);
-            header.BackColor = original ? look.Panel : Color.Transparent;
+            header.BackColor = look.Panel;
             shell.RowStyles[0].Height = original ? 67 : 77;
             controlsPage.RowStyles[0].Height = original ? 44 : 53;
             controlsPage.RowStyles[1].Height = original ? 77 : 86;
             controlsPage.RowStyles[2].Height = original ? 53 : 55;
             configure.Parent.Margin = new Padding(0, 0, 0, original ? 8 : 3);
-            foreach (Button button in actionButtons.Concat(new[] { configure, calibrate, steamVisibility }))
+            foreach (Button button in actionButtons.Concat(new[] { configure, calibrate, playerOptions, steamVisibility }))
             {
                 button.Height = original ? 33 : 38;
                 button.BackColor = button == toggle ? look.Primary : look.Panel;
@@ -110,7 +121,7 @@ namespace PlayParaXbox
                 mode.FlatAppearance.CheckedBackColor = look.Mode;
             }
             UpdateModeColors();
-            gridFrame.Padding = new Padding(original ? 0 : 1);
+            gridFrame.Padding = new Padding(1);
             list.ApplyAppearance(look);
             ArrangeButtons();
             foreach (var row in rows) row.ResumeLayout(true);
@@ -130,18 +141,17 @@ namespace PlayParaXbox
             {
                 bool active = tab == SelectedTab;
                 tab.BackColor = active ? look.Nav : look.Panel;
-                tab.ForeColor = look == InterfaceStyle.Xbox ? look.Heading :
-                    active && look != InterfaceStyle.Steam ? look.Background : look.Text;
+                tab.ForeColor = active ? look.NavText : look.Basis == InterfaceStyle.Xbox ? look.Heading : look.Text;
                 tab.FlatAppearance.BorderColor = look.Border;
                 tab.FlatAppearance.BorderSize = active ? 0 : 1;
-                tab.Height = look == InterfaceStyle.Default ? 33 : 38;
+                tab.Height = look.Basis == InterfaceStyle.Default ? 33 : 38;
             }
         }
 
         private void ArrangeButtons()
         {
             if (header.Width < 300) return;
-            bool original = Theme.Current == InterfaceStyle.Default;
+            bool original = Theme.Current.Basis == InterfaceStyle.Default;
             bool narrow = header.Width < 936;
             int extra = original ? 0 : Math.Min(16, Math.Max(0, (header.Width - 978) / 9));
             int gap = narrow ? 3 : 7;
@@ -187,9 +197,7 @@ namespace PlayParaXbox
         private void DrawHeader(object sender, PaintEventArgs e)
         {
             var look = Theme.Current;
-            if (look == InterfaceStyle.Default) return;
-            var start = look == InterfaceStyle.Xbox ? InterfaceStyle.Rgb(0x232126) : look.Panel;
-            SkinArt.Gradient(e.Graphics, header.ClientRectangle, start, look.Background, 5);
+            e.Graphics.Clear(look.Panel);
             using (var edge = new Pen(Color.FromArgb(100, look.Border)))
                 e.Graphics.DrawLine(edge, 0, header.Height - 1, header.Width, header.Height - 1);
         }
@@ -197,12 +205,12 @@ namespace PlayParaXbox
         private void DrawFrame(object sender, PaintEventArgs e)
         {
             var look = Theme.Current;
-            if (look == InterfaceStyle.Default || gridFrame.Width < 2 || gridFrame.Height < 2) return;
+            if (gridFrame.Width < 2 || gridFrame.Height < 2) return;
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var rect = new Rectangle(0, 0, gridFrame.Width - 1, gridFrame.Height - 1);
             using (var shape = SkinArt.Shape(rect, list.CornerRadius + 1))
-            using (var edge = new LinearGradientBrush(rect, look == InterfaceStyle.Future ? InterfaceStyle.Rgb(0x72DAFF) : look.Border,
-                look == InterfaceStyle.Future ? InterfaceStyle.Rgb(0x4262A1) : look.Selection, 60))
+            using (var edge = new LinearGradientBrush(rect, look.Basis == InterfaceStyle.Future ? InterfaceStyle.Rgb(0x72DAFF) : look.Border,
+                look.Basis == InterfaceStyle.Future ? InterfaceStyle.Rgb(0x4262A1) : look.Selection, 60))
             using (var pen = new Pen(edge, 2))
                 e.Graphics.DrawPath(pen, shape);
         }
@@ -210,28 +218,29 @@ namespace PlayParaXbox
         private void DrawButton(object sender, PaintEventArgs e)
         {
             var look = Theme.Current;
-            if (look == InterfaceStyle.Default) return;
             var button = (ButtonBase)sender;
             bool nav = button is Button && navigationButtons.Contains((Button)button);
             bool selected = button == SelectedTab
                 || button == toggle || (button is RadioButton && ((RadioButton)button).Checked);
-            bool hover = button.Enabled && button.ClientRectangle.Contains(button.PointToClient(Cursor.Position));
+            double hover = button.Enabled ? transitions.Value(button) : 0;
             Color top = button is RadioButton && selected ? look.Mode : button.BackColor;
-            if (!selected && look == InterfaceStyle.Steam && !nav) top = InterfaceStyle.Rgb(0x3B4260);
-            if (look == InterfaceStyle.Xbox && nav && !selected) top = InterfaceStyle.Rgb(0x17161A);
-            if (hover) top = SkinArt.Blend(top, selected ? Color.White : look.Accent, selected ? 9 : 22);
+            if (!selected && look.Basis == InterfaceStyle.Steam && !nav) top = InterfaceStyle.Rgb(0x3B4260);
+            if (look.Basis == InterfaceStyle.Xbox && nav && !selected) top = InterfaceStyle.Rgb(0x17161A);
+            if (hover>0) top = SkinArt.Blend(top, selected ? Color.White : look.Accent, (int)(hover*(selected ? 9 : 22)));
             if (!button.Enabled) top = SkinArt.Blend(look.Panel, look.Background, 48);
-            Color bottom = look == InterfaceStyle.Classic ? top : SkinArt.Blend(top, look.Background, selected ? 9 : 17);
-            Color line = look == InterfaceStyle.Xbox && nav ? top : look.Border;
-            if (selected && button.Enabled) line = look == InterfaceStyle.Future ? InterfaceStyle.Rgb(0x6995FF) :
+            Color bottom = look.Basis == InterfaceStyle.Classic ? top : SkinArt.Blend(top, look.Background, selected ? 9 : 17);
+            if (nav && !selected && look.Basis != InterfaceStyle.Classic) bottom = top = SkinArt.Blend(look.Panel,look.Accent,(int)(hover*17));
+            Color line = nav && !selected && look.Basis != InterfaceStyle.Classic ? top : look.Border;
+            if (selected && button.Enabled) line = look.Basis == InterfaceStyle.Future ? InterfaceStyle.Rgb(0x6995FF) :
                 SkinArt.Blend(top, Color.White, 24);
             var g = e.Graphics;
             var rect = new Rectangle(0, 0, button.Width - 1, button.Height - 1);
             if (rect.Width < 2 || rect.Height < 2) return;
-            bool lit = selected && button.Enabled && (look == InterfaceStyle.Steam || look == InterfaceStyle.Future);
+            bool lit = selected && button.Enabled && (look.Basis == InterfaceStyle.Steam || look.Basis == InterfaceStyle.Future);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(look.Background);
-            using (var shape = SkinArt.Shape(rect, look == InterfaceStyle.Xbox ? 4 : look == InterfaceStyle.Classic ? 0 : 3))
+            if (nav || !shell.PaintBehind(button, g, button.ClientRectangle))
+                g.Clear(nav ? look.Panel : look.Background);
+            using (var shape = SkinArt.Shape(rect, look.Basis == InterfaceStyle.Xbox ? 4 : look.Basis == InterfaceStyle.Classic ? 0 : 7))
             using (var fill = new LinearGradientBrush(rect, top, bottom, 85f))
             using (var pen = new Pen(line, lit ? 3 : 1))
             {
@@ -255,7 +264,7 @@ namespace PlayParaXbox
         private static void DrawDisabledCheck(object sender, PaintEventArgs e)
         {
             var check = (CheckBox)sender;
-            if (check.Enabled || Theme.Current == InterfaceStyle.Default) return;
+            if (check.Enabled || Theme.Current.Basis == InterfaceStyle.Default) return;
             var rect = new Rectangle(16, 0, check.Width - 16, check.Height);
             using (var fill = new SolidBrush(Theme.Background))
                 e.Graphics.FillRectangle(fill, rect);
@@ -264,18 +273,105 @@ namespace PlayParaXbox
         }
     }
 
+    // The clock only runs while a button is transitioning. No work during idle or game input.
+    internal sealed class ButtonTransitions : IDisposable
+    {
+        private sealed class Fade
+        {
+            public double From, Target;
+            public long At;
+            public double Level(long now)
+            {
+                double left = Math.Max(0,1-(now-At)/155.0);
+                return Target+(From-Target)*left*left*left;
+            }
+        }
+
+        private readonly Dictionary<ButtonBase,Fade> items = new Dictionary<ButtonBase,Fade>();
+        private readonly Stopwatch clock = Stopwatch.StartNew();
+        private readonly Timer frames = new Timer { Interval=16 };
+        private bool enabled;
+        internal bool Enabled
+        {
+            set { enabled=value; if (!enabled) { frames.Stop(); items.Clear(); } }
+        }
+
+        internal ButtonTransitions()
+        {
+            frames.Tick+=delegate
+            {
+                long now=clock.ElapsedMilliseconds;
+                bool running=false;
+                foreach(var item in items)
+                {
+                    if (item.Key.IsDisposed || item.Value.From==item.Value.Target) continue;
+                    if (now-item.Value.At>=155) item.Value.From=item.Value.Target;
+                    else running=true;
+                    item.Key.Invalidate();
+                }
+                if (!running) frames.Stop();
+            };
+        }
+
+        internal void Watch(ButtonBase button)
+        {
+            button.MouseEnter+=delegate { Move(button,1); };
+            button.MouseLeave+=delegate { Move(button,0); };
+            button.EnabledChanged+=delegate { if(!button.Enabled) items.Remove(button); };
+        }
+
+        private void Move(ButtonBase button, double target)
+        {
+            if (!enabled) { button.Invalidate();return; }
+            Fade fade;
+            if (!items.TryGetValue(button,out fade)) items[button]=fade=new Fade();
+            fade.From=fade.Level(clock.ElapsedMilliseconds);
+            fade.Target=target;
+            fade.At=clock.ElapsedMilliseconds;
+            frames.Start();
+        }
+
+        internal double Value(ButtonBase button)
+        {
+            Fade fade;
+            if (enabled && items.TryGetValue(button,out fade)) return fade.Level(clock.ElapsedMilliseconds);
+            return button.ClientRectangle.Contains(button.PointToClient(Cursor.Position)) ? 1 : 0;
+        }
+
+        public void Dispose() { frames.Dispose();items.Clear(); }
+    }
+
     // Transparent child controls ask their parent to repaint. Scale the backdrop only once per size.
     internal sealed class WindowSurface : TableLayoutPanel
     {
         private Bitmap background;
         private Bitmap scaled;
+        public WindowSurface() { DoubleBuffered=true; }
 
         public void SetStyleImage(InterfaceStyle look)
         {
             if (background != null) background.Dispose();
             if (scaled != null) scaled.Dispose();
             scaled = null;
-            background = SkinArt.Backdrop(look);
+            BackColor = look.Background;
+            background = WallImage.Render(look, new Size(1160,740));
+            Invalidate();
+        }
+
+        // Use the same crop under rounded button corners and the unoccupied part of the list.
+        internal bool PaintBehind(WinControl control, Graphics g, Rectangle area)
+        {
+            if (scaled == null || scaled.Size != ClientSize || area.Width <= 0 || area.Height <= 0) return false;
+            var source = area;
+            while (control != this)
+            {
+                if (control == null) return false;
+                source.Offset(control.Location);
+                control = control.Parent;
+            }
+            if (!ClientRectangle.Contains(source)) return false;
+            g.DrawImage(scaled, area, source, GraphicsUnit.Pixel);
+            return true;
         }
 
         protected override void OnPaintBackground(PaintEventArgs e)
@@ -290,7 +386,7 @@ namespace PlayParaXbox
                 if (scaled != null) scaled.Dispose();
                 scaled = new Bitmap(ClientSize.Width, ClientSize.Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
                 using (var g = Graphics.FromImage(scaled))
-                    g.DrawImage(background, ClientRectangle);
+                    WallImage.Cover(g,background, ClientRectangle);
             }
             var clip = Rectangle.Intersect(e.ClipRectangle, ClientRectangle);
             if (!clip.IsEmpty)
@@ -316,14 +412,14 @@ namespace PlayParaXbox
 
         public void ApplyAppearance(InterfaceStyle look)
         {
-            bool original = look == InterfaceStyle.Default;
-            CornerRadius = original ? 0 : look == InterfaceStyle.Xbox ? 14 : look == InterfaceStyle.Classic ? 2 : 6;
-            BorderStyle = original ? BorderStyle.FixedSingle : BorderStyle.None;
+            bool original = look.Basis == InterfaceStyle.Default;
+            CornerRadius = original ? 8 : look.Basis == InterfaceStyle.Xbox ? 14 : look.Basis == InterfaceStyle.Classic ? 2 : 6;
+            BorderStyle = BorderStyle.None;
             BackgroundColor = look.Panel;
             GridColor = look.Selection;
             ColumnHeadersDefaultCellStyle.BackColor = ColumnHeadersDefaultCellStyle.SelectionBackColor = look.Background;
             ColumnHeadersDefaultCellStyle.ForeColor = ColumnHeadersDefaultCellStyle.SelectionForeColor = original ? look.Muted : look.Text;
-            ColumnHeadersDefaultCellStyle.Padding = DefaultCellStyle.Padding = original ? Padding.Empty : new Padding(7, 0, 3, 0);
+            ColumnHeadersDefaultCellStyle.Padding = DefaultCellStyle.Padding = new Padding(7, 0, 3, 0);
             DefaultCellStyle.BackColor = look.Panel;
             DefaultCellStyle.ForeColor = DefaultCellStyle.SelectionForeColor = look.Text;
             DefaultCellStyle.SelectionBackColor = look.Selection;
@@ -335,7 +431,7 @@ namespace PlayParaXbox
 
         private void FitRows()
         {
-            bool original = Theme.Current == InterfaceStyle.Default;
+            bool original = Theme.Current.Basis == InterfaceStyle.Default;
             bool compact = Height < 116;
             int height = original ? 33 : compact ? 32 : 38;
             ColumnHeadersHeight = original || compact ? 30 : 38;
@@ -354,14 +450,14 @@ namespace PlayParaXbox
         protected override void OnCellFormatting(DataGridViewCellFormattingEventArgs e)
         {
             base.OnCellFormatting(e);
-            if (e.ColumnIndex == 0 && e.Value is string && Theme.Current != InterfaceStyle.Default)
+            if (e.ColumnIndex == 0 && e.Value is string && Theme.Current.Basis != InterfaceStyle.Default)
                 e.Value = ((string)e.Value).Replace("(Dispositivos padrão do sistema) ", "");
         }
 
         protected override void OnCellPainting(DataGridViewCellPaintingEventArgs e)
         {
             base.OnCellPainting(e);
-            if (Theme.Current == InterfaceStyle.Default || e.RowIndex < 0 || e.ColumnIndex != 3) return;
+            if (e.RowIndex < 0 || e.ColumnIndex != 3) return;
             e.PaintBackground(e.ClipBounds, true);
             var box = Rectangle.Inflate(e.CellBounds, -9, -5);
             using (var path = SkinArt.Shape(box, 3))
@@ -387,7 +483,17 @@ namespace PlayParaXbox
         protected override void PaintBackground(Graphics graphics, Rectangle clipBounds, Rectangle gridBounds)
         {
             var look = Theme.Current;
-            if (look == InterfaceStyle.Default)
+            var area = Rectangle.Intersect(clipBounds, ClientRectangle);
+            WinControl parent = Parent;
+            while (parent != null && !(parent is WindowSurface)) parent = parent.Parent;
+            var backdrop = parent as WindowSurface;
+            if (look.Wallpaper != Wall.Tema && look.Wallpaper != Wall.Liso &&
+                backdrop != null && backdrop.PaintBehind(this, graphics, area))
+            {
+                using (var veil = new SolidBrush(Color.FromArgb(155, look.Panel)))
+                    graphics.FillRectangle(veil, area);
+            }
+            else if (look.Basis == InterfaceStyle.Default)
                 base.PaintBackground(graphics, clipBounds, gridBounds);
             else
                 SkinArt.Gradient(graphics, ClientRectangle, SkinArt.Blend(look.Panel, look.Light, 36),

@@ -148,12 +148,17 @@ O pacote inclui o executável independente, as licenças e o código-fonte corre
 
 ## Personalizar a interface
 
-O programa inicia com o visual **Padrão** da 0.5.9. Clique em **Opções → Personalizar interface** no topo da janela e escolha uma miniatura para ver a prévia. **Aplicar** salva a aparência em `interface.txt` na pasta do programa. **Cancelar** ou **Esc** descarta a prévia. Você pode trocar de visual durante o uso sem alterar a saída, os jogadores, o mapeamento ou a calibração.
+Abra **Opções → Personalizar interface**. O painel mostra uma prévia e atualiza a janela principal enquanto você escolhe. A saída, os jogadores, o mapeamento e a calibração ficam como estão. O visual da biblioteca continua independente.
 
-- **Steam** usa tons de azul e lavanda com o menu em destaque.
-- **Clássico** combina grafite e lilás com botões maiores e bordas finas.
-- **Futurista** destaca a seleção e a lista em azul e violeta.
-- **Xbox** combina o símbolo e o cabeçalho em roxo com a seleção de saída em verde.
+1. Escolha **Padrão**, **Steam**, **Clássico**, **Futurista** ou **Xbox**. Ao trocar de tema, as cores voltam às da nova paleta. O fundo e as opções de abertura continuam selecionados.
+2. Escolha uma **cor de destaque** ou use **+** para abrir o seletor de cores. Clique no código ao lado de **Cor de fundo** para ajustar a base. O painel mostra as cores aplicadas e pode ajustar a luminosidade para facilitar a leitura.
+3. Em **Fundo**, mantenha **Tema**, experimente **Aurora** ou **Ondas**, escolha **Liso** ou importe uma **Foto**. Arraste **Intensidade** para controlar quanto do fundo aparece. A opção **Liso** usa apenas a cor de base.
+4. Clique em **Ver abertura** para experimentar a apresentação. Você pode desmarcar **Mostrar tela de abertura** e **Animar transições** separadamente. A tela acompanha a inicialização e pode ser dispensada com um clique. O programa respeita as preferências de animação de menus e alto contraste do Windows.
+5. Use **Aplicar** para salvar ou **Cancelar** ou **Esc** para descartar as mudanças. Para desfazer todas as personalizações, clique em **Restaurar padrão** e depois em **Aplicar**.
+
+**Fotos pessoais e backups.** Use um PNG ou JPEG de até 24 MB, 32 megapixels e 8192 pixels por lado. A imagem é centralizada e as bordas podem ser cortadas para preencher a janela. Ao aplicar, uma cópia em JPEG de até 1920 × 1080 fica em `interface.txt` na pasta do programa. O original pode mudar de pasta. O arquivo também guarda o tema e as opções de abertura. As preferências de versões anteriores continuam válidas.
+
+Os novos backups incluem a cópia da foto se ela estiver em uso. Para compartilhar um perfil sem a foto, escolha outro fundo, clique em **Aplicar** e crie um novo backup. Os backups antigos mantêm o conteúdo original.
 
 O nome do estilo só identifica o visual. Para jogar pelo Steam Remote, escolha a saída em **Controles**. A Runna também responde a “Como mudo o visual do programa?”.
 
