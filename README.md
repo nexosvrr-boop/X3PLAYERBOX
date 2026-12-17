@@ -1,12 +1,12 @@
 ![X3PLAYERBOX · Controles de PlayStation no PC. Cruz vira A, círculo vira B, quadrado vira X e triângulo vira Y.](docs/x3playerbox.svg)
 
-**0.6.5 em revisão** · Windows 10 e 11 de 64 bits · Português do Brasil · [Código sob licença MIT](LICENSE)
+**Versão 0.6.5** · Windows 10 e 11 de 64 bits · Português do Brasil · [Código sob licença MIT](LICENSE)
 
 O **X3PLAYERBOX** permite usar controles de PS3 e PS2 em jogos de PC que aceitam um Xbox 360. Conecte o controle, escolha a saída e ative a emulação. O programa guarda o mapeamento de cada controle para você trocar de jogo sem repetir a configuração.
 
-> **Situação da versão**
->
-> Este repositório contém o código-fonte em revisão. A compilação inicial da 0.6.5 recebeu um alerta do Microsoft Defender. Mantenha a proteção ativa e aguarde a validação antes de distribuir os binários. Consulte as [orientações de segurança](SECURITY.md).
+**[Baixar para Windows x64](https://github.com/nexosvrr-boop/X3PLAYERBOX/releases/download/v0.6.5/X3PLAYERBOX-0.6.5-win-x64.zip)** · [Pacote para pendrive](https://github.com/nexosvrr-boop/X3PLAYERBOX/releases/download/v0.6.5/X3PLAYERBOX-0.6.5-pendrive-win-x64.zip) · [Notas da versão, código-fonte e SHA-256](https://github.com/nexosvrr-boop/X3PLAYERBOX/releases/tag/v0.6.5)
+
+Para a maioria dos PCs, escolha o primeiro download. O pacote para pendrive inclui também os instaladores do ViGEmBus e do HidHide. Extraia o ZIP inteiro antes de abrir **X3PLAYERBOX.exe**. Se você recebeu uma cópia de teste da 0.6.5, confira as [orientações de segurança](SECURITY.md).
 
 [Primeiros passos](#primeiros-passos) · [Botões](#botões) · [Modo Console](#modo-console) · [Manual completo](GUIA.md) · [Novidades](CHANGELOG.md) · [Licenças](licenses/COMPONENTES.md)
 
@@ -40,7 +40,7 @@ O **X3PLAYERBOX** permite usar controles de PS3 e PS2 em jogos de PC que aceitam
 
 Um controle já reconhecido como Xbox pelo Windows pode funcionar diretamente. Veja os [modos de conexão e os drivers opcionais](GUIA.md) antes de instalar componentes extras.
 
-### Como testar uma compilação validada
+### Como começar a jogar
 
 1. Extraia o ZIP do aplicativo inteiro em uma pasta com permissão de gravação. Abra **X3PLAYERBOX.exe** nessa pasta. O ZIP do código-fonte é destinado a quem vai compilar o projeto.
 2. Com o jogo fechado, a emulação desativada e o celular desconectado do aplicativo, abra **Drivers → Verificar drivers**. Instale o ViGEmBus se estiver ausente. Reinicie o Windows se solicitado.

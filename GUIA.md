@@ -1,6 +1,6 @@
 # X3PLAYERBOX
 
-**Versão 0.6.5 em revisão.** Este manual descreve a instalação e o uso de uma compilação validada. A compilação inicial gerou um alerta do Microsoft Defender. Mantenha a proteção ativa e aguarde a validação antes de distribuir os binários.
+**Versão 0.6.5 para Windows 10 e 11 de 64 bits.** Extraia o pacote inteiro antes de abrir o X3PLAYERBOX.exe. Os downloads oficiais e o arquivo SHA-256 ficam em https://github.com/nexosvrr-boop/X3PLAYERBOX/releases/tag/v0.6.5
 
 Use controles de PS3 e controles de PS2 ligados a adaptadores USB em jogos de PC. Os modos **Xbox 360**, **Parsec · Xbox 360** e **Steam Remote · Xbox 360** criam um Xbox 360 virtual para cada controle local selecionado. **DualShock 4 · até 10** atende jogos que aceitam mais controles nesse formato. Seu Xbox físico e os dispositivos que Windows já reconhece como Xbox passam direto.
 

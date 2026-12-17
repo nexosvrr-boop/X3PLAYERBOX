@@ -1,8 +1,14 @@
 # Segurança e privacidade
 
-## Situação da 0.6.5
+## Como identificar a versão 0.6.5
 
-O Microsoft Defender sinalizou o executável da primeira compilação com o identificador `Behavior:Win32/Execution.A!ml`. A verificação também encontrou o alerta dentro dos pacotes normal e de pendrive. O registro disponível não permite determinar a causa. Não distribua esses binários, não crie exclusões de antivírus e mantenha os arquivos detectados em quarentena.
+Baixe os arquivos na [página da versão 0.6.5](https://github.com/nexosvrr-boop/X3PLAYERBOX/releases/tag/v0.6.5). Compare o resultado de `Get-FileHash .\X3PLAYERBOX-0.6.5-win-x64.zip -Algorithm SHA256` no PowerShell com a linha correspondente em **X3PLAYERBOX-0.6.5-SHA256.txt**. Para o pacote de pendrive, use o nome do ZIP de pendrive.
+
+Os dois pacotes para Windows contêm o mesmo **X3PLAYERBOX.exe**. O SHA-256 desse executável extraído é `D74CE4CE71C98BBBAD88438B69BC718F7CF774CAABF446C1DE50E41459FE72CA`. Se houver divergência ou alerta de proteção, interrompa a execução e comunique o ocorrido ao mantenedor.
+
+### Alerta na primeira compilação de teste
+
+O Microsoft Defender sinalizou o executável da primeira compilação de teste com o identificador `Behavior:Win32/Execution.A!ml`. A verificação também encontrou o alerta nos dois ZIPs daquela compilação. O registro disponível não permite determinar a causa. Não distribua esses binários antigos, não crie exclusões de antivírus e mantenha os arquivos detectados em quarentena.
 
 Antes de liberar uma versão, confira a origem das dependências, analise o alerta, valide o programa e os arquivos finais com a proteção ativa e registre os resultados. A igualdade de hashes confirma apenas que o conteúdo comparado é idêntico. A [Microsoft recebe pedidos de análise de detecção](https://www.microsoft.com/en-us/wdsi/filesubmission). O envio de uma amostra exige autorização de quem pode compartilhá-la.
 
