@@ -16,6 +16,7 @@ O **X3PLAYERBOX** permite usar controles de PS3 e PS2 em jogos de PC que aceitam
 
 ## Novidades da versão 0.6.5
 
+- **Jogos → Buscar em pastas** encontra executáveis em várias pastas e subpastas. Confira os ícones e caminhos e marque os jogos para adicionar. A [busca automática](GUIA.md#encontrar-jogos-em-várias-pastas) complementa a seleção manual.
 - A nova [marca X3](docs/icone.png) aparece no ícone, no cabeçalho e na abertura.
 - **Opções → Personalizar interface** permite combinar os cinco temas com cores e fundos próprios. Confira a [tela de abertura](docs/abertura.png) e escolha se deseja ver a abertura e as animações.
 - **Primeiros passos** mostra os componentes encontrados e leva você ao teste de controle.

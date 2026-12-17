@@ -32,6 +32,7 @@ namespace PlayParaXbox
     internal sealed class GameLibrary
     {
         private static readonly StringComparer Paths = StringComparer.OrdinalIgnoreCase;
+        private const int MaxCharacters = 2000000;
         private readonly string file;
         private readonly string coverFolder;
         private List<GameEntry> games = new List<GameEntry>();
@@ -43,7 +44,7 @@ namespace PlayParaXbox
             try
             {
                 using (var reader = XmlReader.Create(this.file, new XmlReaderSettings
-                    { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = 2000000 }))
+                    { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = MaxCharacters }))
                 {
                     var root = XDocument.Load(reader).Root;
                     if (root == null || root.Name != "Jogos")
@@ -61,13 +62,36 @@ namespace PlayParaXbox
 
         public string[] Add(IEnumerable<string> paths)
         {
-            string[] added = paths.Select(ExecutablePath).Distinct(Paths).Except(Games, Paths).ToArray();
-            foreach (string path in added)
-                if (!File.Exists(path))
-                    throw new FileNotFoundException("O executável selecionado não está disponível.", path);
+            return AddEntries(paths.Select(path => new GameEntry(ExecutablePath(path))));
+        }
+
+        internal string[] AddFound(IEnumerable<GameEntry> selected, string[] roots, out int skipped)
+        {
+            var existing = new HashSet<string>(Games.Select(GameSearch.Identity), Paths);
+            var valid = new List<GameEntry>();
+            skipped = 0;
+            foreach (var entry in selected)
+            {
+                if (!GameSearch.CanRead(entry.Path, roots) || !existing.Add(GameSearch.Identity(entry.Path)))
+                {
+                    skipped++;
+                    continue;
+                }
+                valid.Add(entry);
+            }
+            return AddEntries(valid);
+        }
+
+        private string[] AddEntries(IEnumerable<GameEntry> entries)
+        {
+            var seen = new HashSet<string>(Games, Paths);
+            var added = entries.Where(entry => seen.Add(entry.Path)).ToArray();
+            foreach (var entry in added)
+                if (!File.Exists(entry.Path))
+                    throw new FileNotFoundException("O executável selecionado não está disponível.", entry.Path);
             if (added.Length > 0)
-                Save(games.Concat(added.Select(path => new GameEntry(path))).ToList());
-            return added;
+                Save(games.Concat(added).ToList());
+            return added.Select(entry => entry.Path).ToArray();
         }
 
         public void Remove(string path)
@@ -187,6 +211,9 @@ namespace PlayParaXbox
                     game.CustomName == null ? null : new XAttribute("nome", game.CustomName),
                     game.CoverId == null ? null : new XAttribute("capa", game.CoverId)))))
                     .Save(temporary);
+                // A bulk import must never replace the library with a file its reader would reject.
+                if (new FileInfo(temporary).Length > MaxCharacters && File.ReadAllText(temporary).Length > MaxCharacters)
+                    throw new IOException("A biblioteca atingiu o limite de tamanho. Selecione menos jogos.");
                 if (File.Exists(file))
                     File.Replace(temporary, file, null);
                 else

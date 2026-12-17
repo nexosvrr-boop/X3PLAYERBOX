@@ -48,6 +48,7 @@ namespace PlayParaXbox
         private readonly HashSet<string> loadingIcons = new HashSet<string>(Paths);
         private readonly Bitmap fallback = SystemIcons.Application.ToBitmap();
         private readonly Button add = Theme.Button("Adicionar jogo", 127);
+        private readonly Button discover = Theme.Button("Buscar em pastas", 144);
         private readonly Button launch = Theme.Button("Jogar", 95, true);
         private readonly Button edit = Theme.Button("Editar jogo", 106);
         private readonly Button locate = Theme.Button("Localizar executável", 152);
@@ -123,7 +124,9 @@ namespace PlayParaXbox
             navigation.Resize += delegate { navigation.Columns[0].Width = Math.Max(1, navigation.ClientSize.Width - 18); };
             navigation.DrawSubItem += DrawNavigation;
             sidebar.Controls.Add(navigation, 0, 2);
-            add.Enabled = false;
+            add.Enabled = discover.Enabled = false;
+            hints.SetToolTip(add, "Selecionar arquivos .exe manualmente");
+            hints.SetToolTip(discover, "Busca automática de jogos em uma ou mais pastas");
             content.Controls.Add(sidebar, 0, 0);
 
             var shelf = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Margin = new Padding(0) };
@@ -154,16 +157,30 @@ namespace PlayParaXbox
 
             var tools = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
             shell.Controls.Add(tools, 0, 0);
-            tools.Controls.AddRange(new System.Windows.Forms.Control[] { search, category, sort, size, add, customize });
+            tools.Controls.AddRange(new System.Windows.Forms.Control[] { search, category, sort, size, add, discover, customize });
             var orderLabel = Theme.Label("Ordem",9,Theme.Muted);
             var sizeLabel = Theme.Label("Capas",9,Theme.Muted);
             tools.Controls.AddRange(new [] { orderLabel, sizeLabel });
+            // The parent resizes the toolbar row. Changing it from a child layout event
+            // can leave the second row clipped until the next window resize.
+            shell.SizeChanged += delegate
+            {
+                shell.RowStyles[0].Height = shell.ClientSize.Width < 942 ? 84 : 45;
+            };
             tools.Resize += delegate
             {
-                bool wide = tools.Width>=905;
-                int gap=wide?10:6;
-                int end=tools.Width;
-                foreach (var component in new System.Windows.Forms.Control[] { customize, add, size, sizeLabel, sort, orderLabel, category })
+                bool compact = tools.Width < 942;
+                bool wide = tools.Width >= 1070 || compact;
+                int gap = wide ? 10 : 6;
+                int end = tools.Width;
+                foreach (var component in new[] { customize, discover, add })
+                {
+                    end -= component.Width;
+                    component.Location = new Point(end, compact ? 39 : 0);
+                    end -= gap;
+                }
+                if (compact) end = tools.Width;
+                foreach (var component in new System.Windows.Forms.Control[] { size, sizeLabel, sort, orderLabel, category })
                 {
                     if (component is Label && !wide) { component.Visible=false; continue; }
                     component.Visible=true;
@@ -206,6 +223,7 @@ namespace PlayParaXbox
             sort.SelectedIndexChanged += delegate { look.Order=sort.SelectedIndex; RefreshGames(); SavePreferences(); };
             size.SelectedIndexChanged += delegate { look.SizeIndex=size.SelectedIndex; ResizeCards(); RefreshGames(); SavePreferences(); };
             add.Click += delegate { AddGames(); };
+            discover.Click += delegate { DiscoverGames(); };
             favorite.Click += delegate { ToggleFavorite(SelectedGame); };
             customize.Click += delegate { Customize(); };
             gallery.AddGame=AddGames;
@@ -338,7 +356,7 @@ namespace PlayParaXbox
             try
             {
                 library = new GameLibrary(Path.Combine(folder, "jogos.xml"));
-                add.Enabled = true;
+                add.Enabled = discover.Enabled = true;
                 RefreshGames();
                 LoadArtwork(library.Entries.ToArray());
             }
@@ -377,7 +395,7 @@ namespace PlayParaXbox
             matching = look.Sort(matching);
 
             int total=library.Entries.Count();
-            empty.Text=total==0 ? "Adicione o arquivo .exe de um jogo para começar." :
+            empty.Text=total==0 ? "Use Buscar em pastas para encontrar jogos ou Adicionar jogo para escolher um .exe." :
                 query!="" ? "Nenhum resultado. Ajuste a busca ou o filtro." :
                 category.SelectedIndex==1 ? "Marque um jogo com o coração para vê-lo aqui." : "Nenhum jogo com esse filtro.";
             if(look.View!=LibraryView.Default)
@@ -507,7 +525,7 @@ namespace PlayParaXbox
             }
         }
 
-        private static Bitmap ReadIcon(string path)
+        internal static Bitmap ReadIcon(string path)
         {
             try
             {
@@ -516,7 +534,8 @@ namespace PlayParaXbox
             }
             catch (Exception ex)
             {
-                if (!(ex is ArgumentException || ex is IOException || ex is Win32Exception || ex is UnauthorizedAccessException))
+                if (!(ex is ArgumentException || ex is IOException || ex is Win32Exception || ex is UnauthorizedAccessException
+                    || ex is System.Runtime.InteropServices.ExternalException || ex is System.Security.SecurityException))
                     throw;
                 return null;
             }
@@ -643,20 +662,7 @@ namespace PlayParaXbox
                     return;
                 try
                 {
-                    string[] added = library.Add(picker.FileNames);
-                    if (added.Length > 0)
-                    {
-                        category.SelectedIndex=0;
-                        search.Clear();
-                        RefreshGames(added[0]);
-                        LibraryAction("adicionou");
-                        var newGames=library.Entries.Where(game => added.Contains(game.Path, Paths)).ToArray();
-                        LoadArtwork(newGames);
-                        if (SuggestArt != null && GridSettings.Read().Automatic)
-                            BeginInvoke(new Action(()=>AddedArt(newGames)));
-                    }
-                    feedback.Text = added.Length == 0 ? "Os executáveis selecionados já estão na biblioteca."
-                        : added.Length == 1 ? "Atalho adicionado." : added.Length + " atalhos adicionados.";
+                    ShowAdded(library.Add(picker.FileNames));
                 }
                 catch (Exception ex)
                 {
@@ -665,6 +671,36 @@ namespace PlayParaXbox
                     feedback.Text = ex.Message;
                 }
             }
+        }
+
+        private void DiscoverGames()
+        {
+            if (library == null) return;
+            using (var dialog = new GameSearchDialog(folder, library))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                ShowAdded(dialog.Added);
+                if (dialog.Skipped != 0)
+                    feedback.Text += " Ignorados por duplicação ou indisponibilidade: " + dialog.Skipped + ".";
+            }
+        }
+
+        private void ShowAdded(string[] added)
+        {
+            if (added.Length > 0)
+            {
+                category.SelectedIndex = 0;
+                search.Clear();
+                RefreshGames(added[0]);
+                LibraryAction("adicionou");
+                var paths = new HashSet<string>(added, Paths);
+                var newGames = library.Entries.Where(game => paths.Contains(game.Path)).ToArray();
+                LoadArtwork(newGames);
+                if (SuggestArt != null && GridSettings.Read().Automatic)
+                    BeginInvoke(new Action(() => AddedArt(newGames)));
+            }
+            feedback.Text = added.Length == 0 ? "Os executáveis selecionados já estão na biblioteca."
+                : added.Length == 1 ? "Atalho adicionado." : added.Length + " atalhos adicionados.";
         }
 
         private void RemoveGame()

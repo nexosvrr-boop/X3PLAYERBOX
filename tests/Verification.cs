@@ -39,6 +39,7 @@ namespace PlayParaXbox
                 VerifyExperience(temporary+".play");
                 VerifySteamFilter(temporary + ".vdf");
                 VerifyGameLibrary(temporary + ".games");
+                VerifyGameSearch(temporary + ".scan");
                 VerifyAppearance(temporary + ".interface");
                 VerifyBackups(temporary + ".backup");
                 VerifyHelpTopics();
@@ -461,6 +462,76 @@ namespace PlayParaXbox
             finally { listener.Stop(); }
         }
 
+        private static void VerifyGameSearch(string directory)
+        {
+            Directory.CreateDirectory(directory);
+            string a = Path.Combine(directory, "Jogos");
+            string b = Path.Combine(directory, "Meus jogos");
+            string outside = Path.Combine(directory, "Jogos antigos");
+            Func<string,string,string> fixture = (root, name) =>
+            {
+                string path = Path.Combine(root, name);
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllText(path, "A busca nunca executa o arquivo.");
+                return path;
+            };
+            try
+            {
+                string first = fixture(a, @"Ação & aventura\Aventura.exe");
+                string alt = fixture(a, @"Ação & aventura\bin\x64\Aventura_x64.EXE");
+                string other = fixture(b, @"Bola\Bola\Binaries\Win64\Bola-Win64-Shipping.exe");
+                string same = fixture(b, @"Outra edição\Aventura.exe");
+                string gone = fixture(a, "Removido.exe");
+                string ignored = fixture(outside, "Fora.exe");
+                string prior = fixture(b, "Já salvo.exe");
+                string setup = fixture(a, "setup.exe");
+                foreach (string path in new[] { "unins000.exe", "Uninstall.exe", "Install_Game.exe", "GameLauncher.exe",
+                    "CrashReportClient.exe", "UnityCrashHandler64.exe", "vc_redist.x64.exe", "DXSETUP.exe", "game.exe.bak",
+                    "config.exe", "updater.exe", "game.exe.txt", "GameConfig.exe", "Desinstalar.exe", "Steam.exe",
+                    "Instalador.exe", "Jogo_Desinstalador.exe", "Configurador.exe", "Atualizador.exe", @"Instaladores\Extra.exe", @"_CommonRedist\Foo.exe", @"Engine\Binaries\Aux.exe" })
+                    fixture(a, path);
+                string file = Path.Combine(directory, "jogos.xml");
+                var library = new GameLibrary(file);
+                library.Add(new[] { prior });
+                library.ToggleFavorite(library.Edit(prior, "Meu favorito", null, false));
+                byte[] baseline = File.ReadAllBytes(file);
+                string[] roots = { a, b, a.ToUpperInvariant(), Path.GetDirectoryName(first), Path.Combine(b, "Ausente") };
+                var result = GameSearch.Scan(roots, library.Games, CancellationToken.None);
+                Check(result.Games.Length == 4 && result.Existing == 1 && result.Skipped >= 1,
+                    "A busca continua após uma pasta indisponível e omite jogos já existentes.");
+                var paths = result.Games.SelectMany(g => g.Paths).ToArray();
+                Check(paths.Length == 5 && new[] { first, alt, other, same, gone }.All(paths.Contains),
+                    "Apenas executáveis dos locais escolhidos, com subpastas, sem auxiliares nem duplicações.");
+                Check(!GameSearch.CanRead(ignored, roots) && !GameSearch.CanRead(Path.Combine(a, "game.exe.txt"), roots),
+                    "Um prefixo de pasta parecido e arquivos com outra extensão ficam de fora.");
+                var one = result.Games.Single(m => m.Paths.Contains(first));
+                Check(one.Paths.SequenceEqual(new[] { first, alt }), "O executável principal e a variante x64 dividem uma linha.");
+                var two = result.Games.Single(m => m.Paths.Contains(other));
+                Check(two.Name == "Bola", "O nome sugerido não inclui o sufixo técnico da compilação.");
+                Check(result.Games.Count(m => m.Name == "Aventura") == 2, "Instalações em pastas diferentes podem ter o mesmo nome.");
+                Check(baseline.SequenceEqual(File.ReadAllBytes(file)), "Só buscar mantém a biblioteca intacta.");
+                var stop = new CancellationTokenSource();
+                stop.Cancel();
+                bool canceled = false;
+                try { GameSearch.Scan(roots, library.Games, stop.Token); }
+                catch (OperationCanceledException) { canceled = true; }
+                stop.Dispose();
+                Check(canceled && baseline.SequenceEqual(File.ReadAllBytes(file)), "Cancelar a busca não salva atalhos.");
+                File.Delete(gone);
+                int skipped;
+                string[] added = library.AddFound(new[] { one.Entry(1), new GameEntry(ignored), two.Entry(0),
+                    new GameEntry(gone), one.Entry(0) }, roots, out skipped);
+                Check(added.SequenceEqual(new[] { alt, other }) && skipped == 3, "Revalida o escopo, remoções e duplicatas ao confirmar.");
+                var loaded = new GameLibrary(file);
+                Check(loaded.Entries.Count() == 3 && loaded.Entries.First().Favorite && loaded.Entries.First().Name == "Meu favorito",
+                    "A seleção reabre sem perder o favorito ou importar um item desmarcado.");
+                Check(GameSearch.Scan(roots, loaded.Games, CancellationToken.None).Games.Single().Paths.Single() == same,
+                    "Repetir a busca não sugere outra variante do jogo importado.");
+                Check(loaded.Add(new[] { setup }).Single() == setup, "A escolha manual continua independente dos filtros da busca.");
+            }
+            finally { Directory.Delete(directory, true); }
+        }
+
         private static void VerifyGameLibrary(string path)
         {
             string directory = path;
@@ -812,6 +883,7 @@ namespace PlayParaXbox
             Check(HelpGuide.Find("Como colocar o tema Steam?").Id == "interface", "O tema Steam é distinto da saída Steam Remote.");
             Check(HelpGuide.Find("Como calibro o analógico?").Id == "mapa", "Assistente encontra calibração com acentos.");
             Check(HelpGuide.Find("Como baixar o Parsec?").Id == "parsec", "Assistente leva ao download e guia específicos do Parsec.");
+            Check(HelpGuide.Find("Como buscar em pastas?").Id == "jogos", "Ajuda da busca automática leva à biblioteca.");
             Check(HelpGuide.Find("Como adicionar jogo?").Id == "jogos", "Assistente encontra a biblioteca pelo comando.");
             Check(HelpGuide.Find("Quantos controles estão conectados?").Id == "status", "Assistente encontra o diagnóstico da situação atual.");
             Check(HelpGuide.Find("Qual a temperatura da Lua?") == null, "Pergunta fora dos tópicos mostra a orientação de pesquisa.");

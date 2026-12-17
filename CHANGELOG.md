@@ -2,6 +2,7 @@
 
 ## 0.6.5 · Em revisão
 
+- Busca automática de jogos em uma ou mais pastas, com lista opcional de locais salvos, filtro de auxiliares, escolha de versões do executável e confirmação dos atalhos marcados.
 - Nova marca X3 no ícone, no cabeçalho e na tela de abertura, que acompanha as etapas de inicialização.
 - Prévia das cores e dos fundos em **Opções → Personalizar interface**, com intensidade ajustável, foto local e opções independentes de abertura e animação. O backup inclui a foto escolhida. Os temas antigos continuam válidos.
 - Guia opcional de primeira execução e central de configurações em **Opções**.
