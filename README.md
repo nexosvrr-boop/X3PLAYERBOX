@@ -10,6 +10,14 @@ Para a maioria dos PCs, escolha o primeiro download. O pacote para pendrive incl
 
 [Primeiros passos](#primeiros-passos) · [Botões](#botões) · [Modo Console](#modo-console) · [Manual completo](GUIA.md) · [Novidades](CHANGELOG.md) · [Licenças](licenses/COMPONENTES.md)
 
+## X3PLAYERBOX em 1 minuto
+
+https://github.com/user-attachments/assets/bdb0711f-922f-4d4c-a881-2d5712e3d987
+
+*Ative o som para ouvir a trilha original. O vídeo mostra o mapeamento dos botões, o controle pelo celular e o Modo Console com controles simulados e jogos de demonstração.*
+
+## Controles
+
 [![Aba Controles do X3PLAYERBOX com os dispositivos de origem e opções de emulação.](docs/controles.png)](docs/controles.png)
 
 *Na aba Controles, cada jogador pode testar, mapear e calibrar seu dispositivo. Captura de uma sessão de teste com dois controles simulados.*
